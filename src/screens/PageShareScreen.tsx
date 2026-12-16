@@ -1,3 +1,6 @@
+// Screen for managing per-user shares on a single page.
+// Shares here are independent of the page's visibility setting — they grant
+// specific users view or edit access regardless of folder/page-level rules.
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -58,6 +61,12 @@ export function PageShareScreen({ pageId, pageTitle }: Props) {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.draftBanner}>
+        <Text style={styles.draftBannerText}>
+          Users with View access cannot see this page while it is in Draft.
+        </Text>
+      </View>
+
       {shares.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>Not shared with anyone</Text>
@@ -72,6 +81,7 @@ export function PageShareScreen({ pageId, pageTitle }: Props) {
           renderItem={({ item }) => (
             <ShareUserRow
               share={item}
+              pageId={pageId}
               onRevoke={(userId) => revoke.mutate(userId)}
               isRevoking={revoke.isPending}
             />
@@ -130,6 +140,18 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
     fontSize: 14,
+  },
+  draftBanner: {
+    backgroundColor: '#fffbeb',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#fde68a',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  draftBannerText: {
+    fontSize: 12,
+    color: '#92400e',
+    lineHeight: 17,
   },
   list: {
     paddingBottom: 24,

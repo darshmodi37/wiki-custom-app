@@ -1,9 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { PageShare } from '@/types/api';
+import { useUpsertShare } from '@/hooks/usePageShares';
 
 interface Props {
   share: PageShare;
+  pageId: string;
   onRevoke: (userId: string) => void;
   isRevoking: boolean;
 }
@@ -16,7 +18,15 @@ function initials(name: string): string {
     .join('');
 }
 
-export function ShareUserRow({ share, onRevoke, isRevoking }: Props) {
+export function ShareUserRow({ share, pageId, onRevoke, isRevoking }: Props) {
+  const upsert = useUpsertShare(pageId);
+  const isToggling = upsert.isPending;
+
+  function toggleLevel() {
+    const next = share.accessLevel === 'Edit' ? 'View' : 'Edit';
+    upsert.mutate({ userId: share.userId, accessLevel: next });
+  }
+
   return (
     <View style={styles.row}>
       <View style={styles.avatar}>
@@ -32,9 +42,19 @@ export function ShareUserRow({ share, onRevoke, isRevoking }: Props) {
         </Text>
       </View>
 
-      <View style={[styles.badge, share.accessLevel === 'Edit' ? styles.badgeEdit : styles.badgeView]}>
-        <Text style={styles.badgeText}>{share.accessLevel.toUpperCase()}</Text>
-      </View>
+      <TouchableOpacity
+        style={[styles.badge, share.accessLevel === 'Edit' ? styles.badgeEdit : styles.badgeView]}
+        onPress={toggleLevel}
+        disabled={isToggling}
+        accessibilityLabel={`Change access level for ${share.userName || share.userEmail}, currently ${share.accessLevel}`}
+        accessibilityRole="button"
+      >
+        {isToggling ? (
+          <ActivityIndicator size="small" color="#374151" style={styles.badgeSpinner} />
+        ) : (
+          <Text style={styles.badgeText}>{share.accessLevel.toUpperCase()}</Text>
+        )}
+      </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.removeBtn}
@@ -90,6 +110,11 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 4,
     marginRight: 10,
+    minWidth: 44,
+    alignItems: 'center',
+  },
+  badgeSpinner: {
+    height: 16,
   },
   badgeView: {
     backgroundColor: '#dbeafe',

@@ -1,12 +1,52 @@
+// Shared TypeScript types for the Wiki API.
+// Each interface mirrors the corresponding response DTO returned by the Spring Boot backend.
 export type ShareAccessLevel = 'View' | 'Edit';
 
 export type PageStatus = 'Draft' | 'Review' | 'Published';
+
+export type Role = 'Admin' | 'Editor' | 'GroupAdmin' | 'Reader';
+
+export type Visibility = 'Private' | 'Internal' | 'UserGroup';
 
 export interface AppUser {
   id: string;
   email: string;
   name: string;
   role: string;
+}
+
+export interface Folder {
+  id: string;
+  name: string;
+  visibility: Visibility;
+  parentId: string | null;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  memberCount: number;
+}
+
+export interface FolderUserGrant {
+  folderId: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+}
+
+export interface FolderGroupGrant {
+  folderId: string;
+  groupId: string;
+  groupName: string;
+}
+
+export interface UpdateVisibilityRequest {
+  visibility: Visibility;
+}
+
+export interface UpdateRoleRequest {
+  role: Role;
 }
 
 export interface Page {
@@ -33,4 +73,14 @@ export interface PageShare {
 
 export interface UpsertPageShareRequest {
   accessLevel: ShareAccessLevel;
+}
+
+export interface Attachment {
+  id: string;
+  pageId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+  createdBy: string;
 }
