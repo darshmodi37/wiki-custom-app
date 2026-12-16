@@ -25,7 +25,8 @@ interface Props {
 }
 
 export function PermissionsSettingsScreen({ isAdmin = false }: Props) {
-  const [activeTab, setActiveTab] = useState<Tab>('users');
+  const tabs: Tab[] = isAdmin ? ['users', 'folders', 'groups'] : ['folders', 'groups'];
+  const [activeTab, setActiveTab] = useState<Tab>(isAdmin ? 'users' : 'folders');
   const [grantsFolder, setGrantsFolder] = useState<Folder | null>(null);
 
   const users = useUsers();
@@ -51,7 +52,7 @@ export function PermissionsSettingsScreen({ isAdmin = false }: Props) {
       </View>
 
       <View style={styles.tabBar}>
-        {(['users', 'folders', 'groups'] as Tab[]).map((tab) => (
+        {tabs.map((tab) => (
           <TouchableOpacity
             key={tab}
             style={[styles.tab, activeTab === tab && styles.tabActive]}
