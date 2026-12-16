@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Wiki Mobile App",
+    "slug": "wiki-mobile-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.onerivet.wiki"
+    },
+    "android": {
+      "package": "com.onerivet.wiki",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff"
+      }
+    }
+  }
+}
