@@ -49,6 +49,19 @@ export interface UpdateRoleRequest {
   role: Role;
 }
 
+export interface CreateFolderRequest {
+  name: string;
+  parentId: string | null;
+}
+
+export interface RenameFolderRequest {
+  name: string;
+}
+
+export interface MoveFolderRequest {
+  parentId: string | null;
+}
+
 export interface Page {
   id: string;
   title: string;
