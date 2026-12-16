@@ -3,6 +3,7 @@ import React from 'react';
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AttachmentListItem } from './AttachmentListItem';
 import { downloadAndShare, useAttachments, useDeleteAttachment, useUploadAttachment } from '@/hooks/useAttachments';
+import { validateAttachment } from '@/lib/attachmentValidation';
 import { Attachment } from '@/types/api';
 
 interface Props {
@@ -18,8 +19,15 @@ export function AttachmentsSection({ pageId }: Props) {
     const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
     if (result.canceled || !result.assets?.length) return;
     const asset = result.assets[0];
+    const mimeType = asset.mimeType ?? 'application/octet-stream';
+    const sizeBytes = asset.size ?? 0;
+    const validationError = validateAttachment(mimeType, sizeBytes);
+    if (validationError) {
+      Alert.alert('Cannot upload file', validationError);
+      return;
+    }
     upload.mutate(
-      { uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? 'application/octet-stream', size: asset.size ?? 0 },
+      { uri: asset.uri, name: asset.name, mimeType, size: sizeBytes },
       {
         onError: (err) => Alert.alert('Upload failed', err.message),
       }

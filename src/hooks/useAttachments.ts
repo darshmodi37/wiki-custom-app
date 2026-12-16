@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { apiClient } from '@/lib/apiClient';
+import { apiClient, getCallerId } from '@/lib/apiClient';
 import { Attachment } from '@/types/api';
 
 const attachmentsKey = (pageId: string) => ['attachments', pageId] as const;
@@ -53,7 +53,9 @@ export async function downloadAndShare(pageId: string, attachment: Attachment): 
   // apiClient.defaults.baseURL already includes /api/v1, so we append only the resource path.
   const url = `${apiClient.defaults.baseURL}/pages/${pageId}/attachments/${attachment.id}/download`;
   const dest = `${FileSystem.cacheDirectory}${attachment.fileName}`;
-  await FileSystem.downloadAsync(url, dest);
+  const callerId = getCallerId();
+  const headers: Record<string, string> = callerId ? { 'X-Caller-Id': callerId } : {};
+  await FileSystem.downloadAsync(url, dest, { headers });
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(dest, { mimeType: attachment.mimeType, dialogTitle: attachment.fileName });
   }
