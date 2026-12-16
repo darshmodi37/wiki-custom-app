@@ -50,13 +50,17 @@ export function useDeleteAttachment(pageId: string) {
 }
 
 export async function downloadAndShare(pageId: string, attachment: Attachment): Promise<void> {
-  // apiClient.defaults.baseURL already includes /api/v1, so we append only the resource path.
   const url = `${apiClient.defaults.baseURL}/pages/${pageId}/attachments/${attachment.id}/download`;
   const dest = `${FileSystem.cacheDirectory}${attachment.fileName}`;
   const callerId = getCallerId();
   const headers: Record<string, string> = callerId ? { 'X-Caller-Id': callerId } : {};
-  await FileSystem.downloadAsync(url, dest, { headers });
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(dest, { mimeType: attachment.mimeType, dialogTitle: attachment.fileName });
+  try {
+    await FileSystem.downloadAsync(url, dest, { headers });
+    if (await Sharing.isAvailableAsync()) {
+      await Sharing.shareAsync(dest, { mimeType: attachment.mimeType, dialogTitle: attachment.fileName });
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    throw new Error(`Download failed: ${message}`);
   }
 }

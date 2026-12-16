@@ -1,16 +1,23 @@
 import * as DocumentPicker from 'expo-document-picker';
 import React from 'react';
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import type { AxiosError } from 'axios';
 import { AttachmentListItem } from './AttachmentListItem';
 import { downloadAndShare, useAttachments, useDeleteAttachment, useUploadAttachment } from '@/hooks/useAttachments';
 import { validateAttachment } from '@/lib/attachmentValidation';
 import { Attachment } from '@/types/api';
 
-interface Props {
-  pageId: string;
+function extractErrorMessage(err: unknown): string {
+  const axiosErr = err as AxiosError<{ message?: string }>;
+  return axiosErr?.response?.data?.message ?? (err instanceof Error ? err.message : 'Unknown error');
 }
 
-export function AttachmentsSection({ pageId }: Props) {
+interface Props {
+  pageId: string;
+  canUpload?: boolean;
+}
+
+export function AttachmentsSection({ pageId, canUpload = true }: Props) {
   const { data: attachments, isLoading, isError, refetch } = useAttachments(pageId);
   const upload = useUploadAttachment(pageId);
   const remove = useDeleteAttachment(pageId);
@@ -20,7 +27,27 @@ export function AttachmentsSection({ pageId }: Props) {
     if (result.canceled || !result.assets?.length) return;
     const asset = result.assets[0];
     const mimeType = asset.mimeType ?? 'application/octet-stream';
-    const sizeBytes = asset.size ?? 0;
+
+    if (asset.size === undefined || asset.size === null) {
+      Alert.alert(
+        'File size unknown',
+        'Could not determine file size — uploading anyway. The server will reject files over 50 MB.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Upload',
+            onPress: () =>
+              upload.mutate(
+                { uri: asset.uri, name: asset.name, mimeType, size: 0 },
+                { onError: (err) => Alert.alert('Upload failed', extractErrorMessage(err)) }
+              ),
+          },
+        ]
+      );
+      return;
+    }
+
+    const sizeBytes = asset.size;
     const validationError = validateAttachment(mimeType, sizeBytes);
     if (validationError) {
       Alert.alert('Cannot upload file', validationError);
@@ -29,9 +56,18 @@ export function AttachmentsSection({ pageId }: Props) {
     upload.mutate(
       { uri: asset.uri, name: asset.name, mimeType, size: sizeBytes },
       {
-        onError: (err) => Alert.alert('Upload failed', err.message),
+        onError: (err) => Alert.alert('Upload failed', extractErrorMessage(err)),
       }
     );
+  }
+
+  async function handleDownload(attachment: Attachment) {
+    try {
+      await downloadAndShare(pageId, attachment);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      Alert.alert('Download failed', message);
+    }
   }
 
   function handleDelete(attachment: Attachment) {
@@ -52,11 +88,13 @@ export function AttachmentsSection({ pageId }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Attachments</Text>
-        <TouchableOpacity style={styles.attachBtn} onPress={handleAttach} disabled={upload.isPending}>
-          {upload.isPending
-            ? <ActivityIndicator size="small" color="#fff" />
-            : <Text style={styles.attachBtnText}>+ Attach</Text>}
-        </TouchableOpacity>
+        {canUpload && (
+          <TouchableOpacity style={styles.attachBtn} onPress={handleAttach} disabled={upload.isPending}>
+            {upload.isPending
+              ? <ActivityIndicator size="small" color="#fff" />
+              : <Text style={styles.attachBtnText}>+ Attach</Text>}
+          </TouchableOpacity>
+        )}
       </View>
 
       {isLoading && <ActivityIndicator style={styles.centered} />}
@@ -79,8 +117,9 @@ export function AttachmentsSection({ pageId }: Props) {
           renderItem={({ item }) => (
             <AttachmentListItem
               attachment={item}
-              onDownload={() => downloadAndShare(pageId, item)}
+              onDownload={() => handleDownload(item)}
               onDelete={() => handleDelete(item)}
+              canDelete={canUpload}
             />
           )}
           scrollEnabled={false}

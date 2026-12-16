@@ -6,6 +6,7 @@ interface Props {
   attachment: Attachment;
   onDownload: () => void;
   onDelete: () => void;
+  canDelete?: boolean;
 }
 
 function formatBytes(bytes: number): string {
@@ -14,7 +15,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1_048_576).toFixed(1)} MB`;
 }
 
-export function AttachmentListItem({ attachment, onDownload, onDelete }: Props) {
+export function AttachmentListItem({ attachment, onDownload, onDelete, canDelete = true }: Props) {
   return (
     <View style={styles.row}>
       <View style={styles.icon}>
@@ -27,9 +28,11 @@ export function AttachmentListItem({ attachment, onDownload, onDelete }: Props) 
       <TouchableOpacity style={styles.action} onPress={onDownload} accessibilityLabel="Download">
         <Text style={styles.actionText}>↓</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={[styles.action, styles.deleteAction]} onPress={onDelete} accessibilityLabel="Delete">
-        <Text style={[styles.actionText, styles.deleteText]}>✕</Text>
-      </TouchableOpacity>
+      {canDelete && (
+        <TouchableOpacity style={[styles.action, styles.deleteAction]} onPress={onDelete} accessibilityLabel="Delete">
+          <Text style={[styles.actionText, styles.deleteText]}>✕</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

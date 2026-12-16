@@ -64,6 +64,7 @@ export interface MoveFolderRequest {
 
 export interface Page {
   id: string;
+  folderId: string;
   title: string;
   slug: string;
   content: string;
@@ -72,6 +73,17 @@ export interface Page {
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
+}
+
+export interface CreatePageRequest {
+  title: string;
+  folderId: string;
+  content?: string;
+}
+
+export interface UpdatePageRequest {
+  title?: string;
+  content?: string;
 }
 
 export interface PageShare {
